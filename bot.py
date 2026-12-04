@@ -15,7 +15,9 @@ ROLE_1_NAME = "1⋆ 📋 Staff Manager"
 ROLE_2_NAME = "2⋆ 📢 Manager"
 ROLE_3_NAME = "3⋆ 🎨 Designer"
 ROLE_4_NAME = "4⋆ ⚙️ Developer"
-TOKEN = "TOKEN_DIALEK"
+
+# هادي هي اللي تزادت - كتجيب التوكن من Railway
+TOKEN = os.getenv("DISCORD_TOKEN_2")
 
 # ===== وظائف باش نجيبو الرتبة و القناة بالسمية =====
 def get_role(guild, name):
@@ -26,8 +28,11 @@ def get_channel_by_name(guild, name):
 
 # ===== حفظ الساعات =====
 if os.path.exists("hours.json"):
-    saved = json.load(open("hours.json"))
-    saved = {int(k): v for k, v in saved.items()}
+    try:
+        saved = json.load(open("hours.json"))
+        saved = {int(k): v for k, v in saved.items()}
+    except:
+        saved = {}
 else:
     saved = {}
 voice_start = {}
@@ -45,6 +50,9 @@ class ApplyModal(Modal, title="🛡️ STAFF APPLICATION"):
 
     async def on_submit(self, interaction):
         channel = get_channel_by_name(interaction.guild, ACCEPT_CHANNEL_NAME)
+        if channel is None:
+            await interaction.response.send_message("ما لقيتش قناة ACCEPT ❌", ephemeral=True)
+            return
         embed = discord.Embed(title="👑 LAS VENTURAS - طلب جديد", color=0xFFD700)
         embed.add_field(name="الشخص", value=interaction.user.mention, inline=False)
         embed.add_field(name="1. Age", value=self.q1.value, inline=False)
@@ -63,8 +71,11 @@ class AdminView(View):
     async def accept(self, interaction, button):
         member = interaction.guild.get_member(self.user.id)
         role = get_role(interaction.guild, ROLE_1_NAME)
-        await member.add_roles(role)
-        await interaction.response.send_message(f"تم قبول {member.mention} كـ {ROLE_1_NAME} ✅")
+        if member and role:
+            await member.add_roles(role)
+            await interaction.response.send_message(f"تم قبول {member.mention} كـ {ROLE_1_NAME} ✅")
+        else:
+            await interaction.response.send_message("ما لقيتش العضو ولا الرتبة ❌", ephemeral=True)
         self.stop()
     @discord.ui.button(label="رفض ❌", style=discord.ButtonStyle.red)
     async def reject(self, interaction, button):
@@ -80,7 +91,11 @@ async def setup(ctx):
     b.callback = cb
     view.add_item(b)
     channel = get_channel_by_name(ctx.guild, APPLY_CHANNEL_NAME)
+    if channel is None:
+        await ctx.send("ما لقيتش قناة APPLY ❌")
+        return
     await channel.send("👑 **LAS VENTURAS**\nبغيتي تولي ستاف؟ ورك هنا و عمر الاستمارة:", view=view)
+    await ctx.send("تم ✅")
 
 # ===== حساب ساعات الفويس =====
 @bot.event
@@ -98,6 +113,8 @@ async def on_voice_state_update(member, before, after):
 async def check_promote():
     for guild in bot.guilds:
         accept_ch = get_channel_by_name(guild, ACCEPT_CHANNEL_NAME)
+        if accept_ch is None:
+            continue
         for member_id, total_sec in list(saved.items()):
             member = guild.get_member(member_id)
             if not member: continue
@@ -114,7 +131,7 @@ async def check_promote():
             elif ROLE_3_NAME in roles and hours >= 40:
                 await member.remove_roles(get_role(guild, ROLE_3_NAME))
                 await member.add_roles(get_role(guild, ROLE_4_NAME))
-                await accept_ch.sendi(f"👑 {member.mention} طلع لـ **{ROLE_4_NAME}** - كمل 40h")
+                await accept_ch.send(f"👑 {member.mention} طلع لـ **{ROLE_4_NAME}** - كمل 40h")
 
 @bot.event
 async def on_ready():
