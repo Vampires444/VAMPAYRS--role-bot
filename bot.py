@@ -1,101 +1,124 @@
-import discord, os, time
+import discord, time, json, os
 from discord.ext import commands, tasks
-from discord import app_commands
+from discord.ui import View, Button, Modal, TextInput
 
-intents = discord.Intents.all()
+intents = discord.Intents.default()
+intents.members = True
+intents.message_content = True
+intents.voice_states = True
 bot = commands.Bot(command_prefix="!", intents=intents)
 
-ROLE_NAME = "VOICE KING"
-voice_time = {}
-# باش نحفظو الوقت حتى إلا خرج
-saved_time = {}
+# ===== غير بالسميات - بلا IDs =====
+APPLY_CHANNEL_NAME = "⋆🛡️-𝑨𝒑𝒑𝒍𝒚-𝑺𝒕𝒂𝒇𝒇"
+ACCEPT_CHANNEL_NAME = "╭・✦・𝑨𝑪𝑪𝑬𝑷𝑻-𝑺𝑻𝑨𝑭𝑭-・✦・╮"
+ROLE_1_NAME = "1⋆ 📋 Staff Manager"
+ROLE_2_NAME = "2⋆ 📢 Manager"
+ROLE_3_NAME = "3⋆ 🎨 Designer"
+ROLE_4_NAME = "4⋆ ⚙️ Developer"
+TOKEN = "TOKEN_DIALEK"
+
+# ===== وظائف باش نجيبو الرتبة و القناة بالسمية =====
+def get_role(guild, name):
+    return discord.utils.get(guild.roles, name=name)
+
+def get_channel_by_name(guild, name):
+    return discord.utils.get(guild.text_channels, name=name)
+
+# ===== حفظ الساعات =====
+if os.path.exists("hours.json"):
+    saved = json.load(open("hours.json"))
+    saved = {int(k): v for k, v in saved.items()}
+else:
+    saved = {}
+voice_start = {}
+
+def save():
+    json.dump(saved, open("hours.json", "w"))
+
+# ===== الاستمارة =====
+class ApplyModal(Modal, title="🛡️ STAFF APPLICATION"):
+    q1 = TextInput(label="What is your age? / Ch7al f 3omrek?")
+    q2 = TextInput(label="Hours active daily? / Ch7al sa3a active?")
+    q3 = TextInput(label="Previous staff experience?", style=discord.TextStyle.paragraph)
+    q4 = TextInput(label="Why join us? / 3lach bghiti td5ol?", style=discord.TextStyle.paragraph)
+    q5 = TextInput(label="Handle problem between members?", style=discord.TextStyle.paragraph)
+
+    async def on_submit(self, interaction):
+        channel = get_channel_by_name(interaction.guild, ACCEPT_CHANNEL_NAME)
+        embed = discord.Embed(title="👑 LAS VENTURAS - طلب جديد", color=0xFFD700)
+        embed.add_field(name="الشخص", value=interaction.user.mention, inline=False)
+        embed.add_field(name="1. Age", value=self.q1.value, inline=False)
+        embed.add_field(name="2. Hours daily", value=self.q2.value, inline=False)
+        embed.add_field(name="3. Experience", value=self.q3.value, inline=False)
+        embed.add_field(name="4. Why join?", value=self.q4.value, inline=False)
+        embed.add_field(name="5. Handle problem", value=self.q5.value, inline=False)
+        await channel.send(embed=embed, view=AdminView(interaction.user))
+        await interaction.response.send_message("تم إرسال طلبك ✅ تسنى القبول فـ ACCEPT-STAFF", ephemeral=True)
+
+class AdminView(View):
+    def __init__(self, user):
+        super().__init__(timeout=None)
+        self.user = user
+    @discord.ui.button(label="قبول ✅", style=discord.ButtonStyle.green)
+    async def accept(self, interaction, button):
+        member = interaction.guild.get_member(self.user.id)
+        role = get_role(interaction.guild, ROLE_1_NAME)
+        await member.add_roles(role)
+        await interaction.response.send_message(f"تم قبول {member.mention} كـ {ROLE_1_NAME} ✅")
+        self.stop()
+    @discord.ui.button(label="رفض ❌", style=discord.ButtonStyle.red)
+    async def reject(self, interaction, button):
+        await interaction.response.send_message(f"تم رفض {self.user.mention}")
+        self.stop()
+
+@bot.command()
+async def setup(ctx):
+    view = View(timeout=None)
+    b = Button(label="🛡️ Apply Staff", style=discord.ButtonStyle.blurple)
+    async def cb(interaction):
+        await interaction.response.send_modal(ApplyModal())
+    b.callback = cb
+    view.add_item(b)
+    channel = get_channel_by_name(ctx.guild, APPLY_CHANNEL_NAME)
+    await channel.send("👑 **LAS VENTURAS**\nبغيتي تولي ستاف؟ ورك هنا و عمر الاستمارة:", view=view)
+
+# ===== حساب ساعات الفويس =====
+@bot.event
+async def on_voice_state_update(member, before, after):
+    if after.channel and len(after.channel.members) >= 2:
+        if member.id not in voice_start:
+            voice_start[member.id] = time.time()
+    if before.channel and (not after.channel or len(before.channel.members) < 2):
+        if member.id in voice_start:
+            diff = time.time() - voice_start.pop(member.id)
+            saved[member.id] = saved.get(member.id, 0) + diff
+            save()
+
+@tasks.loop(minutes=1)
+async def check_promote():
+    for guild in bot.guilds:
+        accept_ch = get_channel_by_name(guild, ACCEPT_CHANNEL_NAME)
+        for member_id, total_sec in list(saved.items()):
+            member = guild.get_member(member_id)
+            if not member: continue
+            hours = total_sec / 3600
+            roles = [r.name for r in member.roles]
+            if ROLE_1_NAME in roles and hours >= 10:
+                await member.remove_roles(get_role(guild, ROLE_1_NAME))
+                await member.add_roles(get_role(guild, ROLE_2_NAME))
+                await accept_ch.send(f"🎉 {member.mention} طلع لـ **{ROLE_2_NAME}** - كمل 10h")
+            elif ROLE_2_NAME in roles and hours >= 30:
+                await member.remove_roles(get_role(guild, ROLE_2_NAME))
+                await member.add_roles(get_role(guild, ROLE_3_NAME))
+                await accept_ch.send(f"🎉 {member.mention} طلع لـ **{ROLE_3_NAME}** - كمل 30h")
+            elif ROLE_3_NAME in roles and hours >= 40:
+                await member.remove_roles(get_role(guild, ROLE_3_NAME))
+                await member.add_roles(get_role(guild, ROLE_4_NAME))
+                await accept_ch.sendi(f"👑 {member.mention} طلع لـ **{ROLE_4_NAME}** - كمل 40h")
 
 @bot.event
 async def on_ready():
-    print(f"Bot khdam: {bot.user}")
-    # إلا كان شي واحد دخل للفوكال قبل ما يخدم البوت
-    for guild in bot.guilds:
-        for vc in guild.voice_channels:
-            for member in vc.members:
-                if member.bot:
-                    continue
-                if member.id not in voice_time:
-                    voice_time[member.id] = time.time()
-    try:
-        synced = await bot.tree.sync()
-        print(f"Synced {len(synced)} commands")
-    except Exception as e:
-        print(e)
-    check_time.start()
+    print(f"خدام: {bot.user}")
+    check_promote.start()
 
-@bot.event
-async def on_voice_state_update(member, before, after):
-    if member.bot:
-        return
-    # دخل للفوكال
-    if after.channel and not before.channel:
-        # إلا كان خرج و رجع، كنكملو من فين وقف
-        if member.id in saved_time:
-            voice_time[member.id] = time.time() - saved_time[member.id]
-            del saved_time[member.id]
-        else:
-            voice_time[member.id] = time.time()
-    # خرج من الفوكال
-    if before.channel and not after.channel:
-        if member.id in voice_time:
-            # كنحفظو شحال دوز
-            saved_time[member.id] = time.time() - voice_time[member.id]
-            del voice_time[member.id]
-
-@tasks.loop(seconds=30)
-async def check_time():
-    for guild in bot.guilds:
-        role = discord.utils.get(guild.roles, name=ROLE_NAME)
-        if not role:
-            continue
-        for member_id, start in list(voice_time.items()):
-            member = guild.get_member(member_id)
-            if not member:
-                continue
-            if role in member.roles:
-                del voice_time[member_id]
-                continue
-            if time.time() - start >= 3600:
-                try:
-                    await member.add_roles(role)
-                    print(f"Zedna {ROLE_NAME} l {member.name}")
-                    # ميساج فالخاص
-                    try:
-                        await member.send(f"👑 مبروك! وصلتي لساعة فالفوكال و خديتي رول **{ROLE_NAME}**")
-                    except:
-                        pass
-                    del voice_time[member_id]
-                    if member_id in saved_time:
-                        del saved_time[member_id]
-                except Exception as e:
-                    print(f"Error: {e}")
-
-@bot.tree.command(name="time", description="شوف شحال بقى ليك باش تاخد VOICE KING")
-async def time_cmd(interaction: discord.Interaction):
-    member = interaction.user
-    role = discord.utils.get(interaction.guild.roles, name=ROLE_NAME)
-    if role and role in member.roles:
-        await interaction.response.send_message("👑 نتا دابا عندك **VOICE KING**!", ephemeral=True)
-        return
-
-    total = 0
-    if member.id in voice_time:
-        total = time.time() - voice_time[member.id]
-    elif member.id in saved_time:
-        total = saved_time[member.id]
-
-    if total == 0:
-        await interaction.response.send_message("❌ نتا ماشي فالفوكال دابا، دخل للفوكال باش يبدا يحسب ليك", ephemeral=True)
-        return
-
-    remaining = int(3600 - total)
-    mins = remaining // 60
-    secs = remaining % 60
-    await interaction.response.send_message(f"⏳ بقى ليك **{mins} دقيقة و {secs} ثانية** باش تاخد **{ROLE_NAME}**", ephemeral=True)
-
-bot.run(os.getenv("DISCORD_TOKEN"))
+bot.run(TOKEN)
