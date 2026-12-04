@@ -11,22 +11,20 @@ bot = commands.Bot(command_prefix="!", intents=intents)
 # ===== غير بالسميات - بلا IDs =====
 APPLY_CHANNEL_NAME = "⋆🛡️-𝑨𝒑𝒑𝒍𝒚-𝑺𝒕𝒂𝒇𝒇"
 ACCEPT_CHANNEL_NAME = "╭・✦・𝑨𝑪𝑪𝑬𝑷𝑻-𝑺𝑻𝑨𝑭𝑭-・✦・╮"
-ROLE_1_NAME = "1⋆ 📋 Staff Manager"
+# بدلت هادي باش تطابق السمية اللي عندك فالسيرفر - بلا 1 فاللول
+ROLE_1_NAME = "⋆ 📋 Staff Manager"
 ROLE_2_NAME = "2⋆ 📢 Manager"
 ROLE_3_NAME = "3⋆ 🎨 Designer"
 ROLE_4_NAME = "4⋆ ⚙️ Developer"
 
-# هادي هي اللي تزادت - كتجيب التوكن من Railway
 TOKEN = os.getenv("DISCORD_TOKEN_2")
 
-# ===== وظائف باش نجيبو الرتبة و القناة بالسمية =====
 def get_role(guild, name):
     return discord.utils.get(guild.roles, name=name)
 
 def get_channel_by_name(guild, name):
     return discord.utils.get(guild.text_channels, name=name)
 
-# ===== حفظ الساعات =====
 if os.path.exists("hours.json"):
     try:
         saved = json.load(open("hours.json"))
@@ -53,13 +51,29 @@ class ApplyModal(Modal, title="🛡️ STAFF APPLICATION"):
         if channel is None:
             await interaction.response.send_message("ما لقيتش قناة ACCEPT ❌", ephemeral=True)
             return
-        embed = discord.Embed(title="👑 LAS VENTURAS - طلب جديد", color=0xFFD700)
-        embed.add_field(name="الشخص", value=interaction.user.mention, inline=False)
-        embed.add_field(name="1. Age", value=self.q1.value, inline=False)
-        embed.add_field(name="2. Hours daily", value=self.q2.value, inline=False)
-        embed.add_field(name="3. Experience", value=self.q3.value, inline=False)
-        embed.add_field(name="4. Why join?", value=self.q4.value, inline=False)
-        embed.add_field(name="5. Handle problem", value=self.q5.value, inline=False)
+
+        # ===== ديزاين جديد حمر - VAMPA-YRS STYLE =====
+        embed = discord.Embed(
+            title="👑 LAS VENTURAS | طلب جديد",
+            description="━━━━━━━━━━━━━━━━━━━━━━\n**🛡️ STAFF APPLICATION**\n━━━━━━━━━━━━━━━━━━━━━━",
+            color=0xFF0000  # أحمر
+        )
+        # تصويرة مول الطلب فالجنب
+        embed.set_author(name=f"{interaction.user.display_name} - طلب ستاف", icon_url=interaction.user.display_avatar.url)
+        embed.set_thumbnail(url=interaction.user.display_avatar.url)
+        embed.set_image(url=interaction.guild.icon.url if interaction.guild.icon else None)
+
+        # طابلو مرتب
+        embed.add_field(name="👤 العضو", value=interaction.user.mention, inline=True)
+        embed.add_field(name="🆔 ID", value=f"`{interaction.user.id}`", inline=True)
+        embed.add_field(name="🎂 Age", value=f"```{self.q1.value}```", inline=True)
+        embed.add_field(name="⏰ Hours Daily", value=f"```{self.q2.value}```", inline=True)
+        embed.add_field(name="💼 Experience", value=f"```{self.q3.value}```", inline=False)
+        embed.add_field(name="❓ Why Join?", value=f"```{self.q4.value}```", inline=False)
+        embed.add_field(name="⚖️ Handle Problem", value=f"```{self.q5.value}```", inline=False)
+        embed.set_footer(text="LAS VENTURAS • VAMPA-YRS STYLE", icon_url=interaction.guild.icon.url if interaction.guild.icon else None)
+        embed.timestamp = discord.utils.utcnow()
+
         await channel.send(embed=embed, view=AdminView(interaction.user))
         await interaction.response.send_message("تم إرسال طلبك ✅ تسنى القبول فـ ACCEPT-STAFF", ephemeral=True)
 
@@ -73,19 +87,24 @@ class AdminView(View):
         role = get_role(interaction.guild, ROLE_1_NAME)
         if member and role:
             await member.add_roles(role)
-            await interaction.response.send_message(f"تم قبول {member.mention} كـ {ROLE_1_NAME} ✅")
+            # ميساج قبول حمر حتى هو
+            done = discord.Embed(title="✅ تم القبول", description=f"{member.mention} تقبل كـ **{ROLE_1_NAME}**", color=0xFF0000)
+            done.set_thumbnail(url=member.display_avatar.url)
+            await interaction.response.send_message(embed=done)
         else:
             await interaction.response.send_message("ما لقيتش العضو ولا الرتبة ❌", ephemeral=True)
         self.stop()
     @discord.ui.button(label="رفض ❌", style=discord.ButtonStyle.red)
     async def reject(self, interaction, button):
-        await interaction.response.send_message(f"تم رفض {self.user.mention}")
+        done = discord.Embed(title="❌ تم الرفض", description=f"{self.user.mention} ترفض", color=0xFF0000)
+        done.set_thumbnail(url=self.user.display_avatar.url)
+        await interaction.response.send_message(embed=done)
         self.stop()
 
 @bot.command()
 async def setup(ctx):
     view = View(timeout=None)
-    b = Button(label="🛡️ Apply Staff", style=discord.ButtonStyle.blurple)
+    b = Button(label="🛡️ Apply Staff", style=discord.ButtonStyle.danger) # زر حمر
     async def cb(interaction):
         await interaction.response.send_modal(ApplyModal())
     b.callback = cb
@@ -94,10 +113,21 @@ async def setup(ctx):
     if channel is None:
         await ctx.send("ما لقيتش قناة APPLY ❌")
         return
-    await channel.send("👑 **LAS VENTURAS**\nبغيتي تولي ستاف؟ ورك هنا و عمر الاستمارة:", view=view)
+
+    # ===== ديزاين SETUP جديد =====
+    setup_embed = discord.Embed(
+        title="👑 LAS VENTURAS",
+        description="━━━━━━━━━━━━━━━━━━━━━━\n**🛡️ بغيتي تولي ستاف ؟**\n━━━━━━━━━━━━━━━━━━━━━━\n\n> **📋 المنصب:** Staff Manager\n> **⏰ الحالة:** التقديم مفتوح\n> **📌 الشروط:** +16 | أكتيف | تحترم القوانين\n\n**👇 ورك على الزر لتحت و عمر الاستمارة**",
+        color=0xFF0000
+    )
+    setup_embed.set_author(name="LAS VENTURAS | STAFF APPLICATION", icon_url=ctx.guild.icon.url if ctx.guild.icon else None)
+    setup_embed.set_thumbnail(url=ctx.guild.icon.url if ctx.guild.icon else None)
+    setup_embed.set_footer(text="LAS VENTURAS • VAMPA-YRS STYLE")
+    setup_embed.timestamp = discord.utils.utcnow()
+
+    await channel.send(embed=setup_embed, view=view)
     await ctx.send("تم ✅")
 
-# ===== حساب ساعات الفويس =====
 @bot.event
 async def on_voice_state_update(member, before, after):
     if after.channel and len(after.channel.members) >= 2:
