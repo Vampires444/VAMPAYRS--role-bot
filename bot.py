@@ -130,9 +130,9 @@ async def setup(ctx):
     setup_embed.set_thumbnail(url=ctx.guild.icon.url if ctx.guild.icon else None)
     setup_embed.set_footer(text="LAS VENTURAS")
     setup_embed.timestamp = discord.utils.utcnow()
-
-    await channel.send(embed=setup_embed, view=view)
-    await ctx.send("تم ✅")
+    setup_embed.set_image(url="https://tenor.com/msYOTeXSLpv.gif")
+    
+await channel.send(embed=setup_embed, view=view)
 
 # ===== الترحيب بالأعضاء الجداد =====
 @bot.event
