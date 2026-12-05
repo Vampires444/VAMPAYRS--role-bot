@@ -132,7 +132,7 @@ async def setup(ctx):
     setup_embed.timestamp = discord.utils.utcnow()
     setup_embed.set_image(url="https://tenor.com/msYOTeXSLpv.gif")
     
-await channel.send(embed=setup_embed, view=view)
+    await channel.send(embed=setup_embed, view=view)
 
 # ===== الترحيب بالأعضاء الجداد =====
 @bot.event
