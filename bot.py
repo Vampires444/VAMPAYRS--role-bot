@@ -148,30 +148,31 @@ async def on_member_join(member):
         bg = Image.open(WELCOME_IMAGE).convert("RGBA")
     except FileNotFoundError:
         print(f"ما لقيتش التصويرة {WELCOME_IMAGE}")
-        bg = Image.new("RGBA", (1000, 360), (15, 15, 20, 255))
+        bg = Image.new("RGBA", (800, 288), (15, 15, 20, 255))
 
-    bg = ImageOps.fit(bg, (1000, 360))
+    # كناخدو غير جهة الشجرة والقمر، بلا الكتابة القديمة وبلا LV
+    w, h = bg.size
+    bg = bg.crop((int(w * 0.62), 0, w, h))
+    bg = bg.transpose(Image.FLIP_LEFT_RIGHT)
+    bg = ImageOps.fit(bg, (800, 288))
 
     avatar_bytes = await member.display_avatar.replace(size=256).read()
     avatar = Image.open(io.BytesIO(avatar_bytes)).convert("RGBA")
-    avatar = ImageOps.fit(avatar, (235, 235))
+    avatar = ImageOps.fit(avatar, (185, 185))
 
-    mask = Image.new("L", (235, 235), 0)
-    ImageDraw.Draw(mask).ellipse((0, 0, 235, 235), fill=255)
+    mask = Image.new("L", (185, 185), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, 185, 185), fill=255)
     avatar.putalpha(mask)
 
-    try:
-        font_title = ImageFont.truetype("DejaVuSans-Bold.ttf", 72)
-        font_name = ImageFont.truetype("DejaVuSans-Bold.ttf", 40)
-        font_small = ImageFont.truetype("DejaVuSans.ttf", 30)
-    except:
-        font_title = font_name = font_small = ImageFont.load_default()
+    font_title = ImageFont.load_default(size=60)
+    font_name = ImageFont.load_default(size=34)
+    font_small = ImageFont.load_default(size=26)
 
     leaves = []
     for _ in range(45):
         leaves.append([
-            random.randint(0, 1000),
-            random.randint(-360, 360),
+            random.randint(0, 800),
+            random.randint(-288, 288),
             random.randint(7, 14),
             random.uniform(2, 5),
             random.uniform(0, 6.28),
@@ -182,28 +183,26 @@ async def on_member_join(member):
 
     for frame_no in range(30):
         frame = bg.copy()
-        draw = ImageDraw.Draw(frame, "RGBA")
-
-        # لوحة كحلة شفافة باش تغطي الكتابة القديمة
-        draw.rounded_rectangle((35, 35, 720, 325), radius=35, fill=(0, 0, 0, 165))
 
         # الأفاتار على اليسار + دائرة حمراء
-        frame.alpha_composite(avatar, (60, 62))
+        frame.alpha_composite(avatar, (48, 50))
         draw = ImageDraw.Draw(frame, "RGBA")
-        draw.ellipse((53, 55, 302, 304), outline=(235, 20, 45, 255), width=8)
+        draw.ellipse((42, 44, 239, 241), outline=(235, 20, 45, 255), width=6)
 
-        # الكتابة في الوسط
-        draw.text((510, 105), "WELCOME", font=font_title,
-                  fill=(255, 255, 255, 255), stroke_width=3,
+        # الكتابة في الوسط، بلا لوحة كحلة
+        draw.text((510, 82), "WELCOME", font=font_title,
+                  fill=(255, 255, 255, 255), stroke_width=4,
                   stroke_fill=(220, 20, 45, 255), anchor="mm")
-        draw.text((510, 185), member.name[:20].upper(), font=font_name,
-                  fill=(255, 255, 255, 255), anchor="mm")
-        draw.text((510, 240), f"Member #{member.guild.member_count}",
-                  font=font_small, fill=(230, 230, 230, 255), anchor="mm")
+        draw.text((510, 148), member.name[:20].upper(), font=font_name,
+                  fill=(255, 255, 255, 255), stroke_width=3,
+                  stroke_fill=(0, 0, 0, 255), anchor="mm")
+        draw.text((510, 198), f"Member #{member.guild.member_count}",
+                  font=font_small, fill=(255, 255, 255, 255),
+                  stroke_width=3, stroke_fill=(0, 0, 0, 255), anchor="mm")
 
         # الأوراق كيطيحوا
         for x, y, size, speed, phase, color in leaves:
-            yy = (y + frame_no * speed) % 390 - 15
+            yy = (y + frame_no * speed) % 315 - 15
             xx = x + math.sin(frame_no / 4 + phase) * 18
             draw.polygon(
                 [(xx, yy), (xx + size, yy + size // 2),
