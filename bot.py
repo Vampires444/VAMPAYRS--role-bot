@@ -11,7 +11,7 @@ bot = commands.Bot(command_prefix="!", intents=intents)
 # ===== غير بالسميات - بلا IDs =====
 APPLY_CHANNEL_NAME = "⋆🛡️-𝑨𝒑𝒑𝒍𝒚-𝑺𝒕𝒂𝒇𝒇"
 ACCEPT_CHANNEL_NAME = "╭・✦・𝑨𝑪𝑪𝑬𝑷𝑻-𝑺𝑻𝑨𝑭𝑭-・✦・╮"
-# بدلت هادي باش تطابق السمية اللي عندك فالسيرفر - بلا 1 فاللول
+WELCOME_CHANNEL_NAME = "welcome"
 ROLE_1_NAME = "⋆ 📋 Staff Manager"
 ROLE_2_NAME = "2⋆ 📢 Manager"
 ROLE_3_NAME = "3⋆ 🎨 Designer"
@@ -52,18 +52,14 @@ class ApplyModal(Modal, title="🛡️ STAFF APPLICATION"):
             await interaction.response.send_message("ما لقيتش قناة ACCEPT ❌", ephemeral=True)
             return
 
-        # ===== ديزاين جديد حمر - VAMPA-YRS STYLE =====
         embed = discord.Embed(
             title="👑 LAS VENTURAS | طلب جديد",
             description="━━━━━━━━━━━━━━━━━━━━━━\n**🛡️ STAFF APPLICATION**\n━━━━━━━━━━━━━━━━━━━━━━",
-            color=0xFF0000  # أحمر
+            color=0xFF0000
         )
-        # تصويرة مول الطلب فالجنب
         embed.set_author(name=f"{interaction.user.display_name} - طلب ستاف", icon_url=interaction.user.display_avatar.url)
         embed.set_thumbnail(url=interaction.user.display_avatar.url)
         embed.set_image(url=interaction.guild.icon.url if interaction.guild.icon else None)
-
-        # طابلو مرتب
         embed.add_field(name="👤 العضو", value=interaction.user.mention, inline=True)
         embed.add_field(name="🆔 ID", value=f"`{interaction.user.id}`", inline=True)
         embed.add_field(name="🎂 Age", value=f"```{self.q1.value}```", inline=True)
@@ -81,19 +77,20 @@ class AdminView(View):
     def __init__(self, user):
         super().__init__(timeout=None)
         self.user = user
+
     @discord.ui.button(label="قبول ✅", style=discord.ButtonStyle.green)
     async def accept(self, interaction, button):
         member = interaction.guild.get_member(self.user.id)
         role = get_role(interaction.guild, ROLE_1_NAME)
         if member and role:
             await member.add_roles(role)
-            # ميساج قبول حمر حتى هو
             done = discord.Embed(title="✅ تم القبول", description=f"{member.mention} تقبل كـ **{ROLE_1_NAME}**", color=0xFF0000)
             done.set_thumbnail(url=member.display_avatar.url)
             await interaction.response.send_message(embed=done)
         else:
             await interaction.response.send_message("ما لقيتش العضو ولا الرتبة ❌", ephemeral=True)
         self.stop()
+
     @discord.ui.button(label="رفض ❌", style=discord.ButtonStyle.red)
     async def reject(self, interaction, button):
         done = discord.Embed(title="❌ تم الرفض", description=f"{self.user.mention} ترفض", color=0xFF0000)
@@ -104,9 +101,11 @@ class AdminView(View):
 @bot.command()
 async def setup(ctx):
     view = View(timeout=None)
-    b = Button(label="🛡️ Apply Staff", style=discord.ButtonStyle.danger) # زر حمر
+    b = Button(label="🛡️ Apply Staff", style=discord.ButtonStyle.danger)
+
     async def cb(interaction):
         await interaction.response.send_modal(ApplyModal())
+
     b.callback = cb
     view.add_item(b)
     channel = get_channel_by_name(ctx.guild, APPLY_CHANNEL_NAME)
@@ -114,7 +113,6 @@ async def setup(ctx):
         await ctx.send("ما لقيتش قناة APPLY ❌")
         return
 
-    # ===== ديزاين SETUP جديد =====
     setup_embed = discord.Embed(
         title="👑 LAS VENTURAS",
         description="━━━━━━━━━━━━━━━━━━━━━━\n**🛡️ بغيتي تولي ستاف ؟**\n━━━━━━━━━━━━━━━━━━━━━━\n\n> **📋 المنصب:** Staff Manager\n> **⏰ الحالة:** التقديم مفتوح\n> **📌 الشروط:** +16 | أكتيف | تحترم القوانين\n\n**👇 ورك على الزر لتحت و عمر الاستمارة**",
@@ -127,6 +125,93 @@ async def setup(ctx):
 
     await channel.send(embed=setup_embed, view=view)
     await ctx.send("تم ✅")
+
+# ===== الترحيب بالأعضاء الجداد =====
+@bot.event
+async def on_member_join(member):
+    import io
+    import math
+    import random
+    from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+    channel = get_channel_by_name(member.guild, WELCOME_CHANNEL_NAME)
+    if channel is None:
+        return
+
+    bg = Image.open("IMG-20261205-WA1361.jpg").convert("RGB")
+    bg = ImageOps.fit(bg, (900, 500))
+
+    avatar_bytes = await member.display_avatar.replace(size=256).read()
+    avatar = Image.open(io.BytesIO(avatar_bytes)).convert("RGBA")
+    avatar = ImageOps.fit(avatar, (180, 180))
+
+    mask = Image.new("L", (180, 180), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, 180, 180), fill=255)
+    avatar.putalpha(mask)
+
+    try:
+        font_big = ImageFont.truetype("DejaVuSans-Bold.ttf", 48)
+        font_small = ImageFont.truetype("DejaVuSans.ttf", 30)
+    except:
+        font_big = ImageFont.load_default()
+        font_small = ImageFont.load_default()
+
+    leaves = []
+    for _ in range(35):
+        leaves.append([
+            random.randint(0, 900),
+            random.randint(-500, 500),
+            random.randint(8, 18),
+            random.uniform(2, 5),
+            random.uniform(0, 6.28),
+        ])
+
+    frames = []
+
+    for frame_no in range(30):
+        frame = bg.copy().convert("RGBA")
+        overlay = Image.new("RGBA", frame.size, (0, 0, 0, 90))
+        frame.alpha_composite(overlay)
+        frame.alpha_composite(avatar, (360, 70))
+
+        draw = ImageDraw.Draw(frame)
+        draw.ellipse((355, 65, 545, 255), outline=(255, 255, 255, 255), width=5)
+
+        title = "WELCOME"
+        name = member.name[:20]
+
+        tw = draw.textlength(title, font=font_big)
+        draw.text(((900 - tw) / 2, 275), title, font=font_big, fill=(255, 255, 255, 255))
+
+        nw = draw.textlength(name, font=font_small)
+        draw.text(((900 - nw) / 2, 345), name, font=font_small, fill=(255, 220, 120, 255))
+
+        for leaf in leaves:
+            x, y, size, speed, phase = leaf
+            yy = (y + frame_no * speed) % 560 - 30
+            xx = x + math.sin(frame_no / 5 + phase) * 25
+            draw.ellipse(
+                (xx, yy, xx + size, yy + size // 2),
+                fill=(120, 220, 120, 190),
+            )
+
+        frames.append(frame.convert("P", palette=Image.ADAPTIVE))
+
+    output = io.BytesIO()
+    frames[0].save(
+        output,
+        format="GIF",
+        save_all=True,
+        append_images=frames[1:],
+        duration=70,
+        loop=0,
+    )
+    output.seek(0)
+
+    await channel.send(
+        content=f"مرحباً بيك {member.mention} 👋",
+        file=discord.File(output, filename="welcome.gif"),
+    )
 
 @bot.event
 async def on_voice_state_update(member, before, after):
@@ -147,7 +232,8 @@ async def check_promote():
             continue
         for member_id, total_sec in list(saved.items()):
             member = guild.get_member(member_id)
-            if not member: continue
+            if not member:
+                continue
             hours = total_sec / 3600
             roles = [r.name for r in member.roles]
             if ROLE_1_NAME in roles and hours >= 10:
@@ -166,6 +252,7 @@ async def check_promote():
 @bot.event
 async def on_ready():
     print(f"خدام: {bot.user}")
-    check_promote.start()
+    if not check_promote.is_running():
+        check_promote.start()
 
 bot.run(TOKEN)
