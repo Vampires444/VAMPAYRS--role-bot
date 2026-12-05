@@ -1,6 +1,7 @@
-import discord, time, json, os
+import discord, time, json, os, io, math, random
 from discord.ext import commands, tasks
 from discord.ui import View, Button, Modal, TextInput
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 intents = discord.Intents.default()
 intents.members = True
@@ -12,6 +13,7 @@ bot = commands.Bot(command_prefix="!", intents=intents)
 APPLY_CHANNEL_NAME = "⋆🛡️-𝑨𝒑𝒑𝒍𝒚-𝑺𝒕𝒂𝒇𝒇"
 ACCEPT_CHANNEL_NAME = "╭・✦・𝑨𝑪𝑪𝑬𝑷𝑻-𝑺𝑻𝑨𝑭𝑭-・✦・╮"
 WELCOME_CHANNEL_NAME = "welcome"
+WELCOME_IMAGE = "IMG-20261205-WA1361.jpg"
 ROLE_1_NAME = "⋆ 📋 Staff Manager"
 ROLE_2_NAME = "2⋆ 📢 Manager"
 ROLE_3_NAME = "3⋆ 🎨 Designer"
@@ -129,16 +131,20 @@ async def setup(ctx):
 # ===== الترحيب بالأعضاء الجداد =====
 @bot.event
 async def on_member_join(member):
-    import io
-    import math
-    import random
-    from PIL import Image, ImageDraw, ImageFont, ImageOps
+    print(f"دخل عضو جديد: {member}")
 
     channel = get_channel_by_name(member.guild, WELCOME_CHANNEL_NAME)
     if channel is None:
+        print("ما لقيتش قناة welcome")
         return
 
-    bg = Image.open("IMG-20261205-WA1361.jpg").convert("RGB")
+    try:
+        bg = Image.open(WELCOME_IMAGE).convert("RGB")
+    except FileNotFoundError:
+        print(f"ما لقيتش التصويرة {WELCOME_IMAGE}")
+        await channel.send(f"مرحباً بيك {member.mention} 👋")
+        return
+
     bg = ImageOps.fit(bg, (900, 500))
 
     avatar_bytes = await member.display_avatar.replace(size=256).read()
@@ -212,6 +218,12 @@ async def on_member_join(member):
         content=f"مرحباً بيك {member.mention} 👋",
         file=discord.File(output, filename="welcome.gif"),
     )
+    print("تصيفط الترحيب")
+
+@bot.command()
+async def testwelcome(ctx):
+    await ctx.send("كنجرّب الترحيب...")
+    await on_member_join(ctx.author)
 
 @bot.event
 async def on_voice_state_update(member, before, after):
