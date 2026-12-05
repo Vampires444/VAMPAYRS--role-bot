@@ -130,7 +130,7 @@ async def setup(ctx):
     setup_embed.set_thumbnail(url=ctx.guild.icon.url if ctx.guild.icon else None)
     setup_embed.set_footer(text="LAS VENTURAS")
     setup_embed.timestamp = discord.utils.utcnow()
-    setup_embed.set_image(url="https://tenor.com/msYOTeXSLpv.gif")
+    setup_embed.set_image(url="https://media.tenor.com/j051rE7tQbsAAAAC/monkey-d-luffy-luffy.gif")
     
     await channel.send(embed=setup_embed, view=view)
 
