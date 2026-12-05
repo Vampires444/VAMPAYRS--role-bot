@@ -27,6 +27,12 @@ def get_role(guild, name):
 def get_channel_by_name(guild, name):
     return discord.utils.get(guild.text_channels, name=name)
 
+def find_channel(guild, word):
+    for ch in guild.text_channels:
+        if word in ch.name.lower():
+            return ch
+    return None
+
 if os.path.exists("hours.json"):
     try:
         saved = json.load(open("hours.json"))
@@ -69,7 +75,7 @@ class ApplyModal(Modal, title="🛡️ STAFF APPLICATION"):
         embed.add_field(name="💼 Experience", value=f"```{self.q3.value}```", inline=False)
         embed.add_field(name="❓ Why Join?", value=f"```{self.q4.value}```", inline=False)
         embed.add_field(name="⚖️ Handle Problem", value=f"```{self.q5.value}```", inline=False)
-        embed.set_footer(text="LAS VENTURAS • VAMPA-YRS STYLE", icon_url=interaction.guild.icon.url if interaction.guild.icon else None)
+        embed.set_footer(text="LAS VENTURAS", icon_url=interaction.guild.icon.url if interaction.guild.icon else None)
         embed.timestamp = discord.utils.utcnow()
 
         await channel.send(embed=embed, view=AdminView(interaction.user))
@@ -122,7 +128,7 @@ async def setup(ctx):
     )
     setup_embed.set_author(name="LAS VENTURAS | STAFF APPLICATION", icon_url=ctx.guild.icon.url if ctx.guild.icon else None)
     setup_embed.set_thumbnail(url=ctx.guild.icon.url if ctx.guild.icon else None)
-    setup_embed.set_footer(text="LAS VENTURAS • VAMPA-YRS STYLE")
+    setup_embed.set_footer(text="LAS VENTURAS")
     setup_embed.timestamp = discord.utils.utcnow()
 
     await channel.send(embed=setup_embed, view=view)
@@ -139,85 +145,114 @@ async def on_member_join(member):
         return
 
     try:
-        bg = Image.open(WELCOME_IMAGE).convert("RGB")
+        bg = Image.open(WELCOME_IMAGE).convert("RGBA")
     except FileNotFoundError:
         print(f"ما لقيتش التصويرة {WELCOME_IMAGE}")
-        await channel.send(f"مرحباً بيك {member.mention} 👋")
-        return
+        bg = Image.new("RGBA", (1000, 360), (15, 15, 20, 255))
 
-    bg = ImageOps.fit(bg, (900, 500))
+    bg = ImageOps.fit(bg, (1000, 360))
 
     avatar_bytes = await member.display_avatar.replace(size=256).read()
     avatar = Image.open(io.BytesIO(avatar_bytes)).convert("RGBA")
-    avatar = ImageOps.fit(avatar, (180, 180))
+    avatar = ImageOps.fit(avatar, (235, 235))
 
-    mask = Image.new("L", (180, 180), 0)
-    ImageDraw.Draw(mask).ellipse((0, 0, 180, 180), fill=255)
+    mask = Image.new("L", (235, 235), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, 235, 235), fill=255)
     avatar.putalpha(mask)
 
     try:
-        font_big = ImageFont.truetype("DejaVuSans-Bold.ttf", 48)
+        font_title = ImageFont.truetype("DejaVuSans-Bold.ttf", 72)
+        font_name = ImageFont.truetype("DejaVuSans-Bold.ttf", 40)
         font_small = ImageFont.truetype("DejaVuSans.ttf", 30)
     except:
-        font_big = ImageFont.load_default()
-        font_small = ImageFont.load_default()
+        font_title = font_name = font_small = ImageFont.load_default()
 
     leaves = []
-    for _ in range(35):
+    for _ in range(45):
         leaves.append([
-            random.randint(0, 900),
-            random.randint(-500, 500),
-            random.randint(8, 18),
+            random.randint(0, 1000),
+            random.randint(-360, 360),
+            random.randint(7, 14),
             random.uniform(2, 5),
             random.uniform(0, 6.28),
+            random.choice([(230, 90, 25), (245, 140, 35), (200, 45, 35), (255, 180, 60)])
         ])
 
     frames = []
 
     for frame_no in range(30):
-        frame = bg.copy().convert("RGBA")
-        overlay = Image.new("RGBA", frame.size, (0, 0, 0, 90))
-        frame.alpha_composite(overlay)
-        frame.alpha_composite(avatar, (360, 70))
+        frame = bg.copy()
+        draw = ImageDraw.Draw(frame, "RGBA")
 
-        draw = ImageDraw.Draw(frame)
-        draw.ellipse((355, 65, 545, 255), outline=(255, 255, 255, 255), width=5)
+        # لوحة كحلة شفافة باش تغطي الكتابة القديمة
+        draw.rounded_rectangle((35, 35, 720, 325), radius=35, fill=(0, 0, 0, 165))
 
-        title = "WELCOME"
-        name = member.name[:20]
+        # الأفاتار على اليسار + دائرة حمراء
+        frame.alpha_composite(avatar, (60, 62))
+        draw = ImageDraw.Draw(frame, "RGBA")
+        draw.ellipse((53, 55, 302, 304), outline=(235, 20, 45, 255), width=8)
 
-        tw = draw.textlength(title, font=font_big)
-        draw.text(((900 - tw) / 2, 275), title, font=font_big, fill=(255, 255, 255, 255))
+        # الكتابة في الوسط
+        draw.text((510, 105), "WELCOME", font=font_title,
+                  fill=(255, 255, 255, 255), stroke_width=3,
+                  stroke_fill=(220, 20, 45, 255), anchor="mm")
+        draw.text((510, 185), member.name[:20].upper(), font=font_name,
+                  fill=(255, 255, 255, 255), anchor="mm")
+        draw.text((510, 240), f"Member #{member.guild.member_count}",
+                  font=font_small, fill=(230, 230, 230, 255), anchor="mm")
 
-        nw = draw.textlength(name, font=font_small)
-        draw.text(((900 - nw) / 2, 345), name, font=font_small, fill=(255, 220, 120, 255))
-
-        for leaf in leaves:
-            x, y, size, speed, phase = leaf
-            yy = (y + frame_no * speed) % 560 - 30
-            xx = x + math.sin(frame_no / 5 + phase) * 25
-            draw.ellipse(
-                (xx, yy, xx + size, yy + size // 2),
-                fill=(120, 220, 120, 190),
+        # الأوراق كيطيحوا
+        for x, y, size, speed, phase, color in leaves:
+            yy = (y + frame_no * speed) % 390 - 15
+            xx = x + math.sin(frame_no / 4 + phase) * 18
+            draw.polygon(
+                [(xx, yy), (xx + size, yy + size // 2),
+                 (xx, yy + size), (xx - size // 2, yy + size // 2)],
+                fill=color + (235,)
             )
 
         frames.append(frame.convert("P", palette=Image.ADAPTIVE))
 
     output = io.BytesIO()
-    frames[0].save(
-        output,
-        format="GIF",
-        save_all=True,
-        append_images=frames[1:],
-        duration=70,
-        loop=0,
-    )
+    frames[0].save(output, format="GIF", save_all=True,
+                   append_images=frames[1:], duration=70, loop=0)
     output.seek(0)
+    file = discord.File(output, filename="welcome.gif")
 
-    await channel.send(
-        content=f"مرحباً بيك {member.mention} 👋",
-        file=discord.File(output, filename="welcome.gif"),
+    rules = find_channel(member.guild, "rules")
+    annonces = find_channel(member.guild, "announcement") or find_channel(member.guild, "annonce")
+    discussion = find_channel(member.guild, "discussion") or find_channel(member.guild, "chat")
+
+    rules_txt = rules.mention if rules else "#rules"
+    annonces_txt = annonces.mention if annonces else "#announcements"
+    discussion_txt = discussion.mention if discussion else "#discussion"
+
+    embed = discord.Embed(
+        title="🎉 WELCOME TO OUR COMMUNITY!",
+        description=(
+            f"Hey {member.mention}! We're happy to have you here.\n\n"
+            "🔥 Join the community, meet new players and enjoy exclusive content.\n"
+            "📜 Make sure to read the rules.\n"
+            "💬 Introduce yourself and meet other members.\n"
+            "💎 Discover our VIP benefits.\n"
+            "🚀 This is just the beginning!\n\n"
+            f"👤 You are officially our member **#{member.guild.member_count}**.\n\n"
+            "Enjoy your stay and welcome to the family! ❤️\n\n"
+            f"📜 **Règlement**\n{rules_txt}\n\n"
+            f"📢 **Annonces**\n{annonces_txt}\n\n"
+            f"💬 **Discussion**\n{discussion_txt}"
+        ),
+        color=0xFF0000
     )
+    embed.set_author(name=member.display_name, icon_url=member.display_avatar.url)
+    embed.set_thumbnail(url=member.display_avatar.url)
+    embed.set_image(url="attachment://welcome.gif")
+    embed.set_footer(
+        text=f"LAS VENTURAS • {member.guild.member_count} membres",
+        icon_url=member.guild.icon.url if member.guild.icon else None
+    )
+
+    await channel.send(content=member.mention, embed=embed, file=file)
     print("تصيفط الترحيب")
 
 @bot.command()
