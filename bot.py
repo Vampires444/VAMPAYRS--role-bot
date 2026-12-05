@@ -186,14 +186,6 @@ async def on_member_join(member):
         draw = ImageDraw.Draw(frame, "RGBA")
         draw.ellipse((42, 44, 239, 241), outline=(235, 20, 45, 255), width=6)
 
-        # الكتابة في الوسط، بلا لوحة كحلة
-        
-        draw.text((510, 148), member.name[:20].upper(), font=font_name,
-                  fill=(255, 255, 255, 255), stroke_width=3,
-                  stroke_fill=(0, 0, 0, 255), anchor="mm")
-        draw.text((510, 198), f"Member #{member.guild.member_count}",
-                  font=font_small, fill=(255, 255, 255, 255),
-                  stroke_width=3, stroke_fill=(0, 0, 0, 255), anchor="mm")
         # الأوراق كيطيحوا
         for x, y, size, speed, phase, color in leaves:
             yy = (y + frame_no * speed) % 315 - 15
