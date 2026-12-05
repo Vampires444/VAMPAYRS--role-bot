@@ -150,10 +150,7 @@ async def on_member_join(member):
         print(f"ما لقيتش التصويرة {WELCOME_IMAGE}")
         bg = Image.new("RGBA", (800, 288), (15, 15, 20, 255))
 
-    # كناخدو غير جهة الشجرة والقمر، بلا الكتابة القديمة وبلا LV
-    w, h = bg.size
-    bg = bg.crop((int(w * 0.62), 0, w, h))
-    bg = bg.transpose(Image.FLIP_LEFT_RIGHT)
+    # التصويرة كاملة بلا قصّ
     bg = ImageOps.fit(bg, (800, 288))
 
     avatar_bytes = await member.display_avatar.replace(size=256).read()
@@ -218,13 +215,13 @@ async def on_member_join(member):
     output.seek(0)
     file = discord.File(output, filename="welcome.gif")
 
-    rules = find_channel(member.guild, "rules")
-    annonces = find_channel(member.guild, "announcement") or find_channel(member.guild, "annonce")
-    discussion = find_channel(member.guild, "discussion") or find_channel(member.guild, "chat")
+    rules = get_channel_by_name(member.guild, "📌・𝒓𝒖𝒍𝒆𝒔")
+    annonces = get_channel_by_name(member.guild, "📢・𝒂𝒏𝒏𝒐𝒖𝒏𝒄𝒆𝒎𝒆𝒏𝒕𝒔")
+    discussion = get_channel_by_name(member.guild, "💬・𝐜𝐡𝐚𝐭")
 
-    rules_txt = rules.mention if rules else "#rules"
-    annonces_txt = annonces.mention if annonces else "#announcements"
-    discussion_txt = discussion.mention if discussion else "#discussion"
+    rules_txt = rules.mention if rules else "📌・𝒓𝒖𝒍𝒆𝒔"
+    annonces_txt = annonces.mention if annonces else "📢・𝒂𝒏𝒏𝒐𝒖𝒏𝒄𝒆𝒎𝒆𝒏𝒕𝒔"
+    discussion_txt = discussion.mention if discussion else "💬・𝐜𝐡𝐚𝐭"
 
     embed = discord.Embed(
         title="🎉 WELCOME TO OUR COMMUNITY!",
@@ -237,9 +234,9 @@ async def on_member_join(member):
             "🚀 This is just the beginning!\n\n"
             f"👤 You are officially our member **#{member.guild.member_count}**.\n\n"
             "Enjoy your stay and welcome to the family! ❤️\n\n"
-            f"📜 **Règlement**\n{rules_txt}\n\n"
-            f"📢 **Annonces**\n{annonces_txt}\n\n"
-            f"💬 **Discussion**\n{discussion_txt}"
+            f"📌・𝒓𝒖𝒍𝒆𝒔\n{rules_txt}\n\n"
+            f"📢・𝒂𝒏𝒏𝒐𝒖𝒏𝒄𝒆𝒎𝒆𝒏𝒕𝒔\n{annonces_txt}\n\n"
+            f"💬・𝐜𝐡𝐚𝐭\n{discussion_txt}"
         ),
         color=0xFF0000
     )
